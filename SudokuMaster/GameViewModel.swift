@@ -66,7 +66,7 @@ final class GameViewModel: ObservableObject {
     @Published var hapticsOn = true { didSet { defaults.set(hapticsOn, forKey: "hapticsOn") } }
     @Published var autoFocus = false { didSet { defaults.set(autoFocus, forKey: "autoFocus") } }
     @Published var errorLimitOn = true { didSet { defaults.set(errorLimitOn, forKey: "errorLimitOn") } }
-    @Published var playerName = "Andrej" { didSet { defaults.set(playerName, forKey: "playerName") } }
+    @Published var playerName = "Spieler 1" { didSet { defaults.set(playerName, forKey: "playerName") } }
     // v6.0: Layout-Studio, Ziffernblock, Smart-Assist
     @Published var layoutStyle: LayoutStyle = .modern {
         didSet { defaults.set(layoutStyle.rawValue, forKey: "layoutStyle") }
@@ -117,7 +117,7 @@ final class GameViewModel: ObservableObject {
         hapticsOn = defaults.object(forKey: "hapticsOn") as? Bool ?? true
         autoFocus = defaults.bool(forKey: "autoFocus")
         errorLimitOn = defaults.object(forKey: "errorLimitOn") as? Bool ?? true
-        playerName = defaults.string(forKey: "playerName") ?? "Andrej"
+        playerName = defaults.string(forKey: "playerName") ?? "Spieler 1"
         layoutStyle = LayoutStyle(rawValue: defaults.string(forKey: "layoutStyle") ?? "") ?? .modern
         numberPadLayout = NumberPadLayout(rawValue: defaults.string(forKey: "numberPadLayout") ?? "") ?? .oneRow
         assistLevel = AssistLevel(rawValue: defaults.string(forKey: "assistLevel") ?? "") ?? .balanced
@@ -731,6 +731,45 @@ final class GameViewModel: ObservableObject {
 
     private func saveStats() {
         if let data = try? JSONEncoder().encode(stats) { defaults.set(data, forKey: "stats") }
+    }
+
+    // MARK: Screenshot-Modus (nur mit Startargument -shot)
+
+    func screenshotSetup(scene: String) {
+        stats.xp = 6_350; stats.points = 4_870; stats.won = 87; stats.played = 96
+        stats.currentStreak = 12; stats.longestStreak = 21
+        stats.unlockedAchievements = Array(Content.achievements.prefix(9).map(\.id))
+        playerName = "Spieler 1"
+        layoutStyle = scene == "zen" ? .zen : .modern
+        numberPadLayout = .oneRow
+        switch scene {
+        case "killer": themeID = "ocean"
+        case "notes": themeID = "paper"
+        case "zen": themeID = "nordic"
+        case "home": themeID = "neon"
+        default: themeID = "midnight"
+        }
+        let variant: SudokuVariant = scene == "killer" ? .killer : .classic
+        let difficulty: Difficulty = scene == "killer" ? .hard : .medium
+        let p = SudokuEngine.generate(variant: variant, difficulty: difficulty, seed: 20261212)
+        puzzle = p
+        board = p.givens
+        notes = Array(repeating: [], count: p.size * p.size)
+        let empty = (0..<p.givens.count).filter { p.givens[$0] == 0 }
+        for (k, i) in empty.enumerated() where k % 5 < 2 { board[i] = p.solution[i] }
+        if scene == "notes" || scene == "game" {
+            var filled = 0
+            for i in empty where board[i] == 0 && filled < 14 {
+                let r = i / p.size, c = i % p.size
+                notes[i] = Set([p.solution[i], (p.solution[i] % 9) + 1, ((r + c) % 9) + 1])
+                filled += 1
+            }
+        }
+        selected = empty.first { board[$0] == 0 }
+        mode = .classic; seconds = 274; mistakes = 0; hintsUsed = 1
+        paused = false; finished = false; gameOver = false
+        flowMultiplier = scene == "game" ? 2 : 1
+        notesMode = scene == "notes"
     }
     private func loadStats() {
         if let data = defaults.data(forKey: "stats"),
