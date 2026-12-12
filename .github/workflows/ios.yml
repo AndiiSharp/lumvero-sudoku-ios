@@ -18,18 +18,27 @@ jobs:
       - uses: actions/checkout@v4
       - name: Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_16.4.app || true
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)"
           xcodebuild -version
       - name: Simulator waehlen
         id: sim
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "SDK $SDK"
+          UDID=$(xcrun simctl list devices available -j | SDK="$SDK" python3 -c "
+          import json,sys,os
+          sdk=os.environ['SDK'].replace('.','-')
           d=json.load(sys.stdin)['devices']
-          c=[(r,x) for r,l in d.items() if 'iOS' in r for x in l if x['name'].startswith('iPhone 16 Pro Max')]
-          c.sort(key=lambda t:t[0]); print(c[-1][1]['udid'])")
+          pref=['iPhone 17 Pro Max','iPhone 16 Pro Max','iPhone 16 Plus','iPhone 15 Pro Max']
+          rts=sorted([r for r in d if 'iOS-'+sdk in r] or [r for r in d if 'iOS' in r])
+          best=None
+          for p in pref:
+            for r in reversed(rts):
+              for x in d[r]:
+                if x['name']==p and best is None: best=x['udid']
+          print(best or d[rts[-1]][0]['udid'])")
           echo "udid=$UDID" >> $GITHUB_OUTPUT
-          echo "Simulator $UDID"
+          xcrun simctl list devices | grep "$UDID"
       - name: Build + Unit-Tests
         run: |
           set -o pipefail
@@ -58,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app || true
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)"
       - name: Archivieren und hochladen
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
