@@ -1,0 +1,44 @@
+{
+  "achievements": [
+    "first_win",
+    "flawless",
+    "wins_10"
+  ],
+  "appVersion": "6.0",
+  "currentGame": {
+    "difficulty": "medium",
+    "elapsedSeconds": 754,
+    "hintsUsed": 2,
+    "mistakes": 1,
+    "notes": ",,,,,,12,19,2,,47,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+    "puzzle": "530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+    "solution": "534678912672195348198342567859761423426853791713924856961537284287419635345286179",
+    "values": "534678000600195000098000060800060003400803001700020006060000280000419005000080079",
+    "variant": "classic"
+  },
+  "exportedAt": "2026-12-12T22:00:00Z",
+  "platform": "android",
+  "profile": {
+    "level": 6,
+    "points": 1234,
+    "xp": 2750
+  },
+  "schema": "sudoku-master-backup",
+  "schemaVersion": 6,
+  "settings": {
+    "assistLevel": "balanced",
+    "layoutStyle": "modern",
+    "numberPadLayout": "twoRows",
+    "playerName": "Andrej",
+    "soundOn": "true",
+    "themeID": "midnight"
+  },
+  "statistics": {
+    "campaignDone": 12,
+    "currentStreak": 5,
+    "dailyDone": 7,
+    "longestStreak": 9,
+    "played": 42,
+    "won": 30
+  }
+}

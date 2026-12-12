@@ -1,0 +1,97 @@
+name: iOS Build, Test, Upload
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Signieren und zu App Store Connect hochladen"
+        type: boolean
+        default: false
+
+jobs:
+  build-test:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app || true
+          xcodebuild -version
+      - name: Simulator waehlen
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(r,x) for r,l in d.items() if 'iOS' in r for x in l if x['name'].startswith('iPhone 16 Pro Max')]
+          c.sort(key=lambda t:t[0]); print(c[-1][1]['udid'])")
+          echo "udid=$UDID" >> $GITHUB_OUTPUT
+          echo "Simulator $UDID"
+      - name: Build + Unit-Tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project SudokuMaster.xcodeproj -scheme SudokuMaster \
+            -destination "id=${{ steps.sim.outputs.udid }}" CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build/dd 2>&1 | tee build-test.log | grep -E "error:|Test Suite|Executed|\*\* " || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" build-test.log
+      - name: Screenshots
+        if: always()
+        run: |
+          if [ -f ci/screenshots.sh ]; then bash ci/screenshots.sh "${{ steps.sim.outputs.udid }}"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test-${{ github.run_number }}
+          path: |
+            build-test.log
+            out/
+          retention-days: 7
+
+  upload:
+    needs: build-test
+    if: github.event_name == 'workflow_dispatch' && inputs.upload
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || true
+      - name: Archivieren und hochladen
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          BUILD_NR=$((100 + ${{ github.run_number }}))
+          KEYDIR=$(mktemp -d)
+          python3 - "$KEYDIR/AuthKey_$ASC_KEY_ID.p8" <<'PY'
+          import os,sys
+          raw=os.environ["ASC_KEY_P8"]; b="".join(raw.replace("-----BEGIN PRIVATE KEY-----","").replace("-----END PRIVATE KEY-----","").split())
+          open(sys.argv[1],"w").write("-----BEGIN PRIVATE KEY-----\n"+"\n".join(b[i:i+64] for i in range(0,len(b),64))+"\n-----END PRIVATE KEY-----\n")
+          PY
+          AUTH="-authenticationKeyPath $KEYDIR/AuthKey_$ASC_KEY_ID.p8 -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          xcodebuild -project SudokuMaster.xcodeproj -scheme SudokuMaster -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            DEVELOPMENT_TEAM=LQKSXQ4KHR CURRENT_PROJECT_VERSION=$BUILD_NR CODE_SIGNING_ALLOWED=NO \
+            archive > archive.log 2>&1 || { tail -n 80 archive.log; exit 1; }
+          cat > build/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>LQKSXQ4KHR</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist \
+            -exportPath build/export -allowProvisioningUpdates $AUTH 2>&1 | tail -n 40 | tee upload.log
+          rm -rf "$KEYDIR"
+          grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" upload.log
+          echo "UPLOADED de.lumero.sudoku 6.1 build $BUILD_NR"
