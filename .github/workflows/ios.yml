@@ -89,6 +89,9 @@ jobs:
           raw=os.environ["ASC_KEY_P8"]; b="".join(raw.replace("-----BEGIN PRIVATE KEY-----","").replace("-----END PRIVATE KEY-----","").split())
           open(sys.argv[1],"w").write("-----BEGIN PRIVATE KEY-----\n"+"\n".join(b[i:i+64] for i in range(0,len(b),64))+"\n-----END PRIVATE KEY-----\n")
           PY
+          echo "Secret-Laengen: id=${#ASC_KEY_ID} issuer=${#ASC_ISSUER_ID} p8=${#ASC_KEY_P8}"
+          echo "Schluesseldatei: $(wc -l < "$KEYDIR/AuthKey_$ASC_KEY_ID.p8") Zeilen, $(wc -c < "$KEYDIR/AuthKey_$ASC_KEY_ID.p8") Bytes"
+          openssl pkey -in "$KEYDIR/AuthKey_$ASC_KEY_ID.p8" -noout && echo "Schluessel gueltig" || echo "Schluessel UNGUELTIG"
           AUTH="-authenticationKeyPath $KEYDIR/AuthKey_$ASC_KEY_ID.p8 -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
           xcodebuild -project SudokuMaster.xcodeproj -scheme SudokuMaster -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
