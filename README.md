@@ -1,6 +1,6 @@
-# Sudoku Master – iOS (Version 6.0, Build 2)
+# Lumvero Sudoku – iOS (Version 6.0, Build 2)
 
-Vollständiges Xcode-Projekt der iOS-Version von Sudoku Master (SwiftUI, iOS 17+, iPhone + iPad),
+Vollständiges Xcode-Projekt der iOS-Version von Lumvero Sudoku (SwiftUI, iOS 17+, iPhone + iPad),
 als Schwester-App zur Android-Version 6.0. Komplett offline, werbefrei, kein Tracking, keine Berechtigungen.
 
 ## Ehrlich vorweg
@@ -100,3 +100,8 @@ klassisch gültig ist) oder übersprungen – die App meldet das.
 - Spielstände synchronisieren nicht automatisch; der Austausch läuft über das v6-JSON-Backup
   (Export/Import manuell, Format identisch).
 - Sounds/Musik stammen aus den Android-Assets (OGG → M4A), Theme-Bilder als JPG übernommen.
+
+
+## Build & Release
+
+GitHub Actions (`.github/workflows/ios.yml`) baut, testet und erzeugt Screenshots bei jedem Push auf `main`. Upload zu App Store Connect: Workflow manuell mit `upload=true` starten (Secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`).
