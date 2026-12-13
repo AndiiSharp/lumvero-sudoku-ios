@@ -85,8 +85,8 @@ jobs:
           BUILD_NR=$((100 + ${{ github.run_number }}))
           KEYDIR=$(mktemp -d)
           python3 - "$KEYDIR/AuthKey_$ASC_KEY_ID.p8" <<'PY'
-          import os,sys
-          raw=os.environ["ASC_KEY_P8"]; b="".join(raw.replace("-----BEGIN PRIVATE KEY-----","").replace("-----END PRIVATE KEY-----","").split())
+          import os,sys,re
+          raw=os.environ["ASC_KEY_P8"]; b="".join(raw.replace("-----BEGIN PRIVATE KEY-----","").replace("-----END PRIVATE KEY-----","").split()); b=re.sub(r"[^A-Za-z0-9+/=]","",b)
           open(sys.argv[1],"w").write("-----BEGIN PRIVATE KEY-----\n"+"\n".join(b[i:i+64] for i in range(0,len(b),64))+"\n-----END PRIVATE KEY-----\n")
           PY
           echo "Secret-Laengen: id=${#ASC_KEY_ID} issuer=${#ASC_ISSUER_ID} p8=${#ASC_KEY_P8}"
