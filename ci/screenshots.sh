@@ -28,7 +28,7 @@ shoot() {
   xcrun simctl install "$DEV" "$APP"
   for S in $SCENES; do
     xcrun simctl terminate "$DEV" "$BID" 2>/dev/null || true
-    xcrun simctl launch "$DEV" "$BID" -shot "$S" >/dev/null
+    xcrun simctl launch "$DEV" "$BID" -shot "$S" || echo "launch fehlgeschlagen $S"
     sleep 9
     xcrun simctl io "$DEV" screenshot "$DIR/$S.png" >/dev/null 2>&1 && echo "OK $DIR/$S.png"
   done

@@ -276,7 +276,7 @@ struct SettingsView: View {
             }
             Section("Daten") {
                 NavigationLink("Backup (Export / Import)") { BackupView() }
-                NavigationLink("Neu in 6.0") { ChangelogView() }
+                NavigationLink("Neu in 6.1") { ChangelogView() }
             }
             Section("Über") {
                 Text("Lumvero Sudoku 6.1 · Komplett offline, keine Werbung, kein Tracking, keine Accounts.")
@@ -383,6 +383,8 @@ struct LessonDiagram: View {
 
 struct ChangelogView: View {
     private let entries: [(String, String)] = [
+        ("Neu: Lumvero Sudoku 6.1", "Frische Startseite mit Fortschritt, Level und Schnellzugriff auf alle Modi."),
+        ("Schöneres Spielbrett", "Neuer Ziffernblock mit großen, gut treffbaren Tasten, runde Werkzeug-Symbole und klare Anzeige für Zeit und Fehler."),
         ("Layout-Studio", "Vier Spiel-Layouts in den Einstellungen: Modern Flagship, Ultra-Minimalist Zen, Pro-Speedrunner Cockpit und Classic Newspaper mit Serifenschrift und Bleistift-Look."),
         ("Ziffernblock nach Wahl", "1 Reihe, 2 Reihen kompakt oder 3×3 klassisch – wird gespeichert."),
         ("Smart-Assist-Stufen", "Purist, Ausgewogen oder Komfort-Flow steuern Notiz-Bereinigung, Auto-Fehler-Löschen nach 1 Sekunde, Auto-Fokus und Ziffern-Lock."),
@@ -401,7 +403,7 @@ struct ChangelogView: View {
             }
             .padding(.vertical, 2)
         }
-        .navigationTitle("Neu in 6.0")
+        .navigationTitle("Neu in 6.1")
     }
 }
 

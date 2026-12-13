@@ -39,22 +39,29 @@ jobs:
           print(best or d[rts[-1]][0]['udid'])")
           echo "udid=$UDID" >> $GITHUB_OUTPUT
           xcrun simctl list devices | grep "$UDID"
-      - name: Build + Unit-Tests
+      - name: App bauen
+        run: |
+          set -o pipefail
+          xcodebuild build -project SudokuMaster.xcodeproj -scheme SudokuMaster \
+            -destination "id=${{ steps.sim.outputs.udid }}" CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build/dd 2>&1 | tee build-app.log | grep -E "error:|\*\* " || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build-app.log
+      - name: Screenshots
+        run: |
+          if [ -f ci/screenshots.sh ]; then bash ci/screenshots.sh "${{ steps.sim.outputs.udid }}"; fi
+      - name: Unit-Tests
         run: |
           set -o pipefail
           xcodebuild test -project SudokuMaster.xcodeproj -scheme SudokuMaster \
             -destination "id=${{ steps.sim.outputs.udid }}" CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath build/dd 2>&1 | tee build-test.log | grep -E "error:|Test Suite|Executed|\*\* " || true
           grep -q "\*\* TEST SUCCEEDED \*\*" build-test.log
-      - name: Screenshots
-        if: always()
-        run: |
-          if [ -f ci/screenshots.sh ]; then bash ci/screenshots.sh "${{ steps.sim.outputs.udid }}"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ios-test-${{ github.run_number }}
           path: |
+            build-app.log
             build-test.log
             out/
           retention-days: 7

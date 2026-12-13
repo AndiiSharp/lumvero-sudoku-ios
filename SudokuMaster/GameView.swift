@@ -151,18 +151,31 @@ struct GameView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Label(GameViewModel.timeString(game.seconds), systemImage: "timer")
-                .font(.headline).monospacedDigit()
-            Label("\(game.mistakes)\(game.mistakeLimit.map { "/\($0)" } ?? "")", systemImage: "xmark.circle")
-                .font(.headline)
+            pill(GameViewModel.timeString(game.seconds), "timer")
+            pill("\(game.mistakes)\(game.mistakeLimit.map { "/\($0)" } ?? "")", "xmark.octagon",
+                 tint: game.mistakes > 0 ? .red : nil)
             Button {
                 game.paused.toggle()
             } label: {
                 Image(systemName: game.paused ? "play.fill" : "pause.fill")
+                    .font(.subheadline.bold())
+                    .frame(width: 36, height: 36)
+                    .background(game.theme.accent.gradient, in: Circle())
+                    .foregroundStyle(.white)
             }
             .accessibilityLabel(game.paused ? "Weiter" : "Pause")
         }
         .foregroundStyle(game.theme.text)
+    }
+
+    private func pill(_ text: String, _ icon: String, tint: Color? = nil) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.caption.bold())
+            Text(text).font(.subheadline.weight(.semibold)).monospacedDigit()
+        }
+        .foregroundStyle(tint ?? game.theme.text)
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(game.theme.surface.opacity(0.85), in: Capsule())
     }
 
     private var zenHeader: some View {
@@ -361,13 +374,18 @@ struct GameView: View {
     private func toolButton(_ title: String, _ icon: String, height: CGFloat,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 3) {
-                Image(systemName: icon).font(.body)
-                Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: height > 50 ? 20 : 17, weight: .semibold))
+                    .frame(width: height * 0.72, height: height * 0.72)
+                    .background(game.theme.surface.opacity(0.85), in: Circle())
+                    .overlay(Circle().stroke(game.theme.accent.opacity(0.35), lineWidth: 1))
+                Text(title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity, minHeight: height)
+            .foregroundStyle(game.theme.text)
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(PressableStyle())
         .accessibilityLabel(title)
     }
 
@@ -397,9 +415,21 @@ struct GameView: View {
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, minHeight: height)
+                    .foregroundStyle(layout == .newspaper ? Color(white: 0.10)
+                                     : (game.lockedDigit == digit ? .white : game.theme.text))
+                    .background(
+                        RoundedRectangle(cornerRadius: layout == .newspaper ? 4 : 12, style: .continuous)
+                            .fill(game.lockedDigit == digit ? AnyShapeStyle(game.theme.accent.gradient)
+                                  : AnyShapeStyle(layout == .newspaper ? Color.white.opacity(0.6)
+                                                  : game.theme.surface.opacity(0.85)))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: layout == .newspaper ? 4 : 12, style: .continuous)
+                            .stroke(game.theme.accent.opacity(layout == .newspaper ? 0 : 0.35), lineWidth: 1)
+                    )
                     .opacity(remaining <= 0 ? 0.35 : 1)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PressableStyle())
                 .simultaneousGesture(TapGesture(count: 2).onEnded {
                     game.toggleLock(digit: digit)
                 })
